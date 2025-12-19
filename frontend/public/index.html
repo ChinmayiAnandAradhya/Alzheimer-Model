@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smritipatha: Multimodal Alzheimer's Detection</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-button { background-image: linear-gradient(to right, #4F80E2, #7B50E1); transition: all 0.3s ease; }
+    .gradient-button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(123,80,225,0.4); }
+    .spinner { border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid #fff; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg);} 100% { transform: rotate(360deg);} }
+    .title-gradient-font { font-family: 'Poppins', sans-serif; background-image: linear-gradient(to right,#6EE7B7,#3B82F6,#9333EA); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-8 flex items-center justify-center min-h-screen">
+
+<div class="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 w-full max-w-5xl mx-auto relative">
+
+  <!-- Header -->
+  <header class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
+    <div class="flex items-center space-x-4">
+      <img src="images/bmsce_logo.jpg" class="h-16 w-16">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight title-gradient-font">Smritipatha</h1>
+    </div>
+    <div class="text-center sm:text-right">
+      <p class="text-xl font-semibold text-gray-600">Multimodal Alzheimer's Detection</p>
+      <p class="text-sm text-gray-500">BMS College of Engineering</p>
+    </div>
+  </header>
+
+  <!-- Input -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+    <div class="bg-gray-50 p-6 rounded-2xl border">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">Imaging Data</h2>
+      <div class="space-y-4">
+        <div>
+          <label for="mri-upload" class="block text-sm font-medium text-gray-700 mb-1">Upload MRI Scan (.nii.gz)</label>
+          <input id="mri-upload" type="file" accept=".nii,.nii.gz"/>
+        </div>
+        <div>
+          <label for="pet-upload" class="block text-sm font-medium text-gray-700 mb-1">Upload PET Scan (.nii.gz)</label>
+          <input id="pet-upload" type="file" accept=".nii,.nii.gz"/>
+        </div>
+      </div>
+    </div>
+    <div class="bg-gray-50 p-6 rounded-2xl border">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">Clinical Data</h2>
+      <div class="space-y-4">
+        <div>
+          <label for="clinical-upload" class="block text-sm font-medium text-gray-700 mb-1">Upload Clinical CSV/JSON</label>
+          <input id="clinical-upload" type="file" accept=".csv,.json"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Predict -->
+  <div class="text-center mb-10">
+    <button id="predict-button" class="gradient-button text-white font-bold py-3 px-8 rounded-full shadow-lg">Predict Alzheimer's</button>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section" class="hidden">
+    
+    <!-- Alzheimer vs Cognitively Normal Probability Bars -->
+    <div class="bg-blue-50 p-6 rounded-2xl shadow-inner border mb-8">
+      <h3 class="text-lg font-semibold text-blue-800 mb-4">Final Diagnosis</h3>
+      <div id="diagnosis-result" class="flex flex-col space-y-4">
+        <div class="flex items-center space-x-2 w-full">
+          <span class="text-lg font-bold text-gray-800">Alzheimer's Disease:</span>
+          <div class="w-full bg-gray-200 rounded-full h-4">
+            <div id="ad-bar" class="progress-bar bg-gradient-to-r from-purple-500 to-blue-500 h-4 rounded-full" style="width:0%;"></div>
+          </div>
+          <span id="ad-prob" class="text-gray-700 font-semibold">0%</span>
+        </div>
+        <div class="flex items-center space-x-2 w-full">
+          <span class="text-lg font-bold text-gray-800">Cognitively Normal:</span>
+          <div class="w-full bg-gray-200 rounded-full h-4">
+            <div id="cn-bar" class="progress-bar bg-gradient-to-r from-green-400 to-teal-500 h-4 rounded-full" style="width:0%;"></div>
+          </div>
+          <span id="cn-prob" class="text-gray-700 font-semibold">0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Report Text -->
+    <div class="bg-gray-50 p-6 rounded-2xl border mb-8">
+      <h3 class="text-lg font-semibold text-gray-800 mb-4">Clinical Interpretation Report</h3>
+      <div id="report-text" class="text-gray-700 text-sm leading-relaxed p-4 bg-white rounded-lg border h-64 overflow-y-auto"></div>
+      <button id="download-btn" class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 hidden">Download Report & Heatmaps</button>
+    </div>
+
+    <!-- Heatmaps -->
+    <div class="bg-gray-50 p-6 rounded-2xl border">
+      <h3 class="text-lg font-semibold text-gray-800 mb-4">Medical Visualization Heatmaps</h3>
+      <div id="heatmap-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-6 place-items-center"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.0/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const predictButton = document.getElementById('predict-button');
+  const resultsSection = document.getElementById('results-section');
+  const reportTextDiv = document.getElementById('report-text');
+  const heatmapContainer = document.getElementById('heatmap-container');
+  const downloadBtn = document.getElementById('download-btn');
+
+  predictButton.addEventListener('click', async () => {
+    const mriFile = document.getElementById('mri-upload').files[0];
+    const petFile = document.getElementById('pet-upload').files[0];
+    const clinicalFile = document.getElementById('clinical-upload').files[0];
+
+    if (!mriFile || !petFile || !clinicalFile) { alert("Upload all files."); return; }
+
+    predictButton.innerHTML = '<div class="spinner"></div><span class="ml-2">Analyzing...</span>';
+    predictButton.disabled = true;
+    resultsSection.classList.add('hidden');
+
+    const formData = new FormData();
+    formData.append("mri_file", mriFile);
+    formData.append("pet_file", petFile);
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      let clinicalData;
+      try {
+        if(clinicalFile.name.endsWith(".json")) clinicalData = JSON.parse(e.target.result);
+        else {
+          const rows = e.target.result.split("\n").filter(r=>r.trim()!=="").map(r=>r.split(","));
+          const keys = rows[0]; clinicalData = {};
+          rows[1].forEach((v,i)=>{clinicalData[keys[i]]=parseFloat(v);});
+        }
+      } catch { alert("Invalid clinical file."); predictButton.disabled=false; return; }
+      formData.append("clinical_data", JSON.stringify(clinicalData));
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/predict", {method:"POST", body:formData});
+        const data = await res.json();
+
+        // Alzheimer vs Cognitively Normal Bar
+        const adProb = data.fusion_proba;
+        const cnProb = 1 - adProb;
+        document.getElementById("ad-bar").style.width = `${(adProb*100).toFixed(1)}%`;
+        document.getElementById("cn-bar").style.width = `${(cnProb*100).toFixed(1)}%`;
+        document.getElementById("ad-prob").textContent = `${(adProb*100).toFixed(1)}%`;
+        document.getElementById("cn-prob").textContent = `${(cnProb*100).toFixed(1)}%`;
+
+        // Report
+        reportTextDiv.textContent = data.report_text;
+
+        // Heatmaps
+        heatmapContainer.innerHTML = "";
+        const captions = {"mri": "MRI Grad-CAM", "pet": "PET Grad-CAM"};
+        ["mri","pet"].forEach(b=>{
+          const div = document.createElement("div");
+          div.className="flex flex-col items-center bg-white p-4 rounded-xl shadow-md";
+          div.innerHTML = `<img src="data:image/png;base64,${data.gradcams[b]}" class="rounded-lg mb-2 max-w-xs"/><span class="text-sm text-gray-600 font-semibold">${captions[b]}</span>`;
+          heatmapContainer.appendChild(div);
+        });
+
+        // Download
+        downloadBtn.classList.remove("hidden");
+        downloadBtn.onclick = () => {
+          const zip = new JSZip();
+          zip.file("report.json", JSON.stringify({ report_text: data.report_text }, null, 2));
+          ["mri","pet"].forEach(b=>{
+            zip.file(`${b}_gradcam.png`, data.gradcams[b], {base64:true});
+          });
+          zip.generateAsync({type:"blob"}).then(blob=>{ saveAs(blob,"Smritipatha_Report.zip"); });
+        }
+
+        resultsSection.classList.remove("hidden");
+      } catch (err) { alert("Prediction failed."); }
+      finally { predictButton.innerHTML = "Predict Alzheimer's"; predictButton.disabled=false; }
+    };
+    reader.readAsText(clinicalFile);
+  });
+});
+</script>
+</body>
+</html>

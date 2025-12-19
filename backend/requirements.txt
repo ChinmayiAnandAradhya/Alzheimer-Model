@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+numpy
+torch
+torchvision
+nibabel
+pandas
+joblib
+matplotlib
+pytorch-grad-cam
+requests
+python-dotenv
+scikit-learn
